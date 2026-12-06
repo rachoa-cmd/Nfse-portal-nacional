@@ -1,0 +1,7 @@
+data/
+backups/
+.venv/
+__pycache__/
+*.pyc
+schemas/*.xsd
+certificados-ca.pem

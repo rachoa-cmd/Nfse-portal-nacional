@@ -1,0 +1,2 @@
+Coloque aqui os XSD oficiais v1.01 (DPS_v1.01.xsd, tiposComplexos_v1.01.xsd,
+tiposSimples_v1.01.xsd, xmldsig-core-schema.xsd) para validar cada DPS antes do envio.

@@ -1,0 +1,95 @@
+﻿NFS-e NACIONAL — INSTALAÇÃO NO WINDOWS
+=====================================
+
+O sistema roda neste computador e é usado pelo navegador (Chrome, Edge...).
+Só este computador acessa o sistema. Ele precisa de internet para transmitir as notas à Sefin.
+
+
+1. INSTALAR (uma vez só)
+------------------------
+1) Extraia o arquivo .zip direto no disco C:\  (será criada a pasta  C:\NFSe)
+   Evite "Arquivos de Programas", Área de Trabalho e pastas sincronizadas do OneDrive.
+
+2) Dentro da pasta, clique duas vezes em  instalar.bat
+
+   - Se aparecer "O Windows protegeu o computador", clique em
+     "Mais informações" e depois em "Executar assim mesmo".
+
+   - Se o Python não estiver instalado, o instalador tenta instalar sozinho.
+     Quando terminar, FECHE a janela e rode o instalar.bat de novo.
+     Se a instalação automática falhar:
+       a) Acesse https://www.python.org/downloads/ e baixe o Python
+       b) Na PRIMEIRA tela do instalador, MARQUE "Add python.exe to PATH"
+       c) Clique em "Install Now"
+       d) Rode o instalar.bat de novo
+
+3) No final, o instalador cria o atalho "NFS-e Nacional" na área de trabalho.
+
+
+2. USAR NO DIA A DIA
+--------------------
+- Clique duas vezes no atalho "NFS-e Nacional" (ou no iniciar.bat).
+- Abre uma janela preta e, em seguida, o navegador com o sistema.
+- NÃO FECHE a janela preta enquanto estiver usando. Para encerrar, feche-a.
+- Se o navegador não abrir sozinho, acesse:  http://localhost:5000
+
+
+3. PRIMEIRA CONFIGURAÇÃO
+------------------------
+1) Parâmetros > Certificado digital: envie o arquivo .pfx (e-CNPJ A1) e a senha.
+2) Parâmetros: confira CNPJ, código IBGE do município, Simples Nacional,
+   código de tributação nacional do serviço, alíquota e descrição padrão.
+   Clique em "Salvar parâmetros".
+3) Clientes: cadastre os clientes (nome, CPF/CNPJ e valor da nota).
+4) Emitir: escolha o cliente e clique em "Transmitir NFS-e".
+
+IMPORTANTE: o sistema começa em PRODUÇÃO RESTRITA (teste, sem validade fiscal).
+Só mude para PRODUÇÃO depois que as notas de teste forem autorizadas.
+
+
+4. BACKUP
+---------
+- Automático: uma vez por dia, ao abrir o sistema, é gravado um backup na
+  pasta "backups" (ficam os 30 mais recentes).
+- Manual: clique duas vezes em backup.bat.
+- RECOMENDADO: copie de vez em quando a pasta "backups" para um pendrive ou
+  para o Google Drive. Se o computador estragar, é isso que salva seus dados.
+
+ATENÇÃO: o backup contém o certificado digital, a senha dele e os dados dos
+clientes. Guarde-o em local protegido e não compartilhe.
+
+Para RESTAURAR um backup (computador novo, por exemplo):
+1) Instale o sistema normalmente (passo 1).
+2) Feche o sistema, se estiver aberto.
+3) Abra o .zip do backup e extraia a pasta "data" para dentro da pasta do
+   sistema (ex.: C:\NFSe\data), substituindo a existente.
+4) Abra o sistema.
+
+
+5. ATUALIZAR PARA UMA NOVA VERSÃO
+---------------------------------
+1) Feche o sistema e faça um backup (backup.bat).
+2) Extraia os arquivos da nova versão POR CIMA da pasta atual.
+   NÃO apague as pastas "data", "backups" e ".venv".
+3) Rode o instalar.bat de novo.
+
+
+6. PROBLEMAS COMUNS
+-------------------
+- "Python não encontrado" mesmo depois de instalar:
+  reinicie o computador e rode o instalar.bat de novo.
+
+- A tela não abre / "Não é possível acessar esse site":
+  verifique se a janela preta está aberta. Ela mostra o endereço correto
+  (pode ser :5001, :5002... se a porta 5000 estiver ocupada).
+
+- Erro ao transmitir com "CERTIFICATE_VERIFY_FAILED":
+  o Windows não reconheceu a cadeia de certificados do servidor da Sefin.
+  Salve a cadeia em um arquivo chamado  certificados-ca.pem  dentro da pasta do
+  sistema e abra o sistema de novo (ele passa a usar esse arquivo).
+
+- "Certificado digital vencido" ou "senha incorreta":
+  envie novamente o .pfx em Parâmetros > Certificado digital.
+
+- Nota rejeitada: a tela mostra o código do erro (ex.: E0617). Anote o código
+  e a mensagem para ajustar os parâmetros.
