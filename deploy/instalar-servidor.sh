@@ -15,6 +15,10 @@ DATA_DIR=/var/lib/nfse
 ENV_FILE=/etc/nfse.env
 DOMINIO="${1:-}"
 
+# registra toda a saída em /var/log/nfse-instalacao.log (útil quando roda como launch script)
+exec > >(tee -a /var/log/nfse-instalacao.log) 2>&1
+echo "Início: $(date)"
+
 ok()    { echo -e "\e[32m✔ $*\e[0m"; }
 aviso() { echo -e "\e[33m! $*\e[0m"; }
 erro()  { echo -e "\e[31m✘ $*\e[0m"; exit 1; }
@@ -57,9 +61,9 @@ fi
 
 passo "3/8 Atualizando o Ubuntu e instalando componentes (alguns minutos)"
 export DEBIAN_FRONTEND=noninteractive NEEDRESTART_MODE=a
-apt-get update -q
-apt-get -y -q -o Dpkg::Options::=--force-confold upgrade
-apt-get install -y -q python3 python3-venv python3-pip git caddy unattended-upgrades
+apt-get -o DPkg::Lock::Timeout=900 update -q
+apt-get -o DPkg::Lock::Timeout=900 -y -q -o Dpkg::Options::=--force-confold upgrade
+apt-get -o DPkg::Lock::Timeout=900 install -y -q python3 python3-venv python3-pip git caddy unattended-upgrades
 ok "Componentes instalados (atualizações automáticas de segurança ativadas)."
 
 # memória extra (swap) para servidores pequenos
