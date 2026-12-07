@@ -82,7 +82,7 @@ def previsualizar(entrada: dict) -> dict:
     }
 
 
-def emitir(entrada: dict) -> dict:
+def emitir(entrada: dict, emitido_por: str = None) -> dict:
     p = db.obter_parametros()
     nota = dados_nota(p, entrada)
     nota["ndps"] = 1
@@ -100,7 +100,7 @@ def emitir(entrada: dict) -> dict:
         "valor_iss": nota["valor_iss"], "ctribnac": nota["ctribnac"], "ctribmun": nota["ctribmun"],
         "cnbs": nota["cnbs"], "descricao": nota["descricao"], "data_emissao": nota["d_compet"],
         "dh_emi": nota["dh_emi"], "ambiente": ambiente, "serie": serie, "ndps": nota["ndps"], "id_dps": id_dps,
-        "status": "pendente",
+        "status": "pendente", "emitido_por": emitido_por,
     })
     return _transmitir(nid, p, cert, nota)
 

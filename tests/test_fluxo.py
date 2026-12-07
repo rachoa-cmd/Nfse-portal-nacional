@@ -176,11 +176,55 @@ def main():
     assert r.json["status"] == "rejeitada" and r.json["erros"][0]["codigo"] == "E0014"
     nid = r.json["id"]
     nd_antes = c.get(f"/api/notas/{nid}").json["ndps"]
-    c.post(f"/api/notas/{nid}/reenviar")
+    c.post(f"/api/notas/{nid}/reenviar", json={})
     assert c.get(f"/api/notas/{nid}").json["ndps"] > nd_antes, "reenvio após E0014 deveria usar novo nDPS"
 
     notas = c.get("/api/notas").json
     assert len(notas) == 2 and c.get(f"/api/notas/{notas[-1]['id']}/xml?tipo=nfse").status_code == 200
+    # ---------- usuários e permissões ----------
+    assert c.get("/api/eu").json["login_exigido"] is False  # sem usuários: uso local
+    ok(c.post("/api/usuarios", json={"nome": "Rafael Admin", "login": "rafael", "senha": "segredo123", "perfil": "admin"}))
+    assert c.get("/api/eu").status_code == 401  # agora exige login
+    assert c.get("/").status_code == 302 and c.get("/login").status_code == 200
+    assert c.post("/api/login", json={"login": "rafael", "senha": "errada"}).status_code == 401
+    ok(c.post("/api/login", json={"login": "Rafael", "senha": "segredo123"}))
+    assert c.get("/api/eu").json["perfil"] == "admin"
+    assert c.post("/api/usuarios", json={"nome": "Curta", "login": "ze", "senha": "123", "perfil": "emissor"}).status_code == 400
+    emi = c.post("/api/usuarios", json={"nome": "Ana Emissora", "login": "ana", "senha": "senhaana1", "perfil": "emissor"}).json
+    assert "senha_hash" not in emi
+    assert c.post("/api/usuarios", json={"nome": "Dup", "login": "ana", "senha": "senhaana1"}).status_code == 400
+    eu_admin = c.get("/api/eu").json["id"]
+    assert c.put(f"/api/usuarios/{eu_admin}", json={"perfil": "emissor"}).status_code == 400, "último admin"
+    assert c.delete(f"/api/usuarios/{eu_admin}").status_code == 400
+    # formulário de outro site (sem JSON) é recusado
+    assert c.post("/api/clientes", data="nome=x", content_type="application/x-www-form-urlencoded").status_code == 415
+
+    e = aplicacao.app.test_client()
+    ok(e.post("/api/login", json={"login": "ana", "senha": "senhaana1"}))
+    assert e.put("/api/parametros", json={"serie": "2"}).status_code == 403
+    assert e.post("/api/certificado", json={}).status_code == 403
+    assert e.get("/api/usuarios").status_code == 403
+    assert e.get("/api/parametros").status_code == 200 and e.get("/api/certificado").status_code == 200
+    r = e.post("/api/notas", json={"cliente_id": cli["id"]})
+    assert r.json["status"] == "autorizada", r.json
+    assert e.get("/api/notas").json[0]["emitido_por"] == "ana"
+    # troca de senha encerra sessões antigas
+    outra = aplicacao.app.test_client()
+    ok(outra.post("/api/login", json={"login": "ana", "senha": "senhaana1"}))
+    assert e.put("/api/eu/senha", json={"atual": "errada", "nova": "novasenha9"}).status_code == 400
+    ok(e.put("/api/eu/senha", json={"atual": "senhaana1", "nova": "novasenha9"}))
+    assert e.get("/api/eu").status_code == 200 and outra.get("/api/eu").status_code == 401
+    # usuário com notas é inativado, não excluído; inativo não entra
+    assert c.delete(f"/api/usuarios/{emi['id']}").json["resultado"] == "inativado"
+    assert e.get("/api/eu").status_code == 401
+    assert e.post("/api/login", json={"login": "ana", "senha": "novasenha9"}).status_code == 401
+    # bloqueio por tentativas
+    b = aplicacao.app.test_client()
+    codigos = [b.post("/api/login", json={"login": "x", "senha": "y"}, environ_base={"REMOTE_ADDR": "10.9.9.9"}).status_code for _ in range(10)]
+    assert codigos[-1] == 429, codigos
+    ok(c.post("/api/logout", json={}))
+    assert c.get("/api/eu").status_code == 401
+
     srv.shutdown()
     print("OK — todos os testes passaram.")
     print("Exemplo de DPS enviada:\n", xml.decode()[:1500])

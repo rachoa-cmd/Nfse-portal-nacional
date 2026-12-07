@@ -120,6 +120,7 @@ NFSE_PORTA=5000
 EOF
   umask 022
 fi
+grep -q '^NFSE_COOKIE_SEGURO=' "$ENV_FILE" || echo "NFSE_COOKIE_SEGURO=1" >> "$ENV_FILE"
 chmod 600 "$ENV_FILE"
 
 cat > /etc/systemd/system/nfse.service <<EOF
@@ -169,8 +170,32 @@ Persistent=true
 WantedBy=timers.target
 EOF
 
+# atualização automática: a cada 15 min verifica se há versão nova no GitHub
+cat > /etc/systemd/system/nfse-atualizar.service <<EOF
+[Unit]
+Description=Atualização automática do sistema NFS-e (GitHub)
+After=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/bin/bash $APP_DIR/deploy/auto-atualizar.sh
+EOF
+
+cat > /etc/systemd/system/nfse-atualizar.timer <<EOF
+[Unit]
+Description=Verifica atualizações do sistema NFS-e a cada 15 minutos
+
+[Timer]
+OnBootSec=5min
+OnUnitActiveSec=15min
+RandomizedDelaySec=60
+
+[Install]
+WantedBy=timers.target
+EOF
+
 systemctl daemon-reload
-systemctl enable -q --now nfse.service nfse-backup.timer
+systemctl enable -q --now nfse.service nfse-backup.timer nfse-atualizar.timer
 systemctl restart nfse.service
 sleep 3
 if curl -fsS -o /dev/null -u "x:x" http://127.0.0.1:5000/ 2>/dev/null || \
@@ -220,10 +245,11 @@ if [ "$NOVO_LOGIN" -eq 1 ]; then
 else
   echo "  Entre com o usuário e a senha já configurados."
 fi
-echo "  Para trocar a senha: sudo bash $APP_DIR/deploy/trocar-senha.sh NOVA-SENHA"
+echo "  Depois de entrar, cadastre as outras pessoas em Usuários — cada uma com a própria senha."
+echo "  Esta senha de administrador continua valendo como acesso de recuperação."
 echo
 echo "  Comandos úteis:"
 echo "    sudo systemctl status nfse        (situação do sistema)"
 echo "    sudo journalctl -u nfse -n 50     (últimas mensagens)"
-echo "    sudo bash $APP_DIR/deploy/atualizar.sh   (atualizar versão)"
+echo "    sudo bash $APP_DIR/deploy/atualizar.sh   (atualizar agora; também é automático a cada 15 min)"
 echo "==============================================================="

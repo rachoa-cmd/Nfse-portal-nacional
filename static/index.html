@@ -14,9 +14,18 @@
     <button data-aba="emitir" class="ativo">Emitir</button>
     <button data-aba="notas">Notas emitidas</button>
     <button data-aba="clientes">Clientes</button>
-    <button data-aba="parametros">Parâmetros</button>
+    <button data-aba="parametros" class="so-admin">Parâmetros</button>
+    <button data-aba="usuarios" class="so-admin">Usuários</button>
   </nav>
   <div id="selo-ambiente" class="selo"></div>
+  <div id="conta" class="conta" hidden>
+    <button type="button" id="conta-btn" class="sec mini" aria-haspopup="true"><span id="conta-nome"></span> ▾</button>
+    <div id="conta-menu" class="conta-menu" hidden>
+      <small id="conta-perfil"></small>
+      <button type="button" class="sec" id="btn-minha-senha">Trocar minha senha</button>
+      <button type="button" class="sec" id="btn-sair">Sair</button>
+    </div>
+  </div>
 </header>
 
 <main>
@@ -73,7 +82,7 @@
     <h1>Notas emitidas</h1>
     <div class="cartao">
       <div class="tabela"><table id="t-notas">
-        <thead><tr><th>#</th><th>Data</th><th>Cliente</th><th class="num">Valor</th><th>DPS</th><th>NFS-e</th><th>Situação</th><th></th></tr></thead>
+        <thead><tr><th>#</th><th>Data</th><th>Cliente</th><th class="num">Valor</th><th>DPS</th><th>NFS-e</th><th>Situação</th><th>Emitida por</th><th></th></tr></thead>
         <tbody></tbody>
       </table></div>
     </div>
@@ -191,7 +200,41 @@
       <div class="acoes"><button type="submit">Enviar certificado</button></div>
     </form>
   </section>
+
+  <!-- ============ USUÁRIOS ============ -->
+  <section id="aba-usuarios" class="aba">
+    <h1>Usuários</h1>
+    <form id="form-usuario" class="cartao grade" autocomplete="off">
+      <legend class="col-4" id="u-titulo">Novo usuário</legend>
+      <input type="hidden" id="u-id">
+      <label class="col-2">Nome *<input id="u-nome" required maxlength="100"></label>
+      <label>Login *<input id="u-login" required pattern="[a-z0-9._\-]{3,30}" maxlength="30" placeholder="ex.: maria" autocapitalize="none"></label>
+      <label>Perfil
+        <select id="u-perfil"><option value="emissor">Emissor</option><option value="admin">Administrador</option></select>
+      </label>
+      <label class="col-2"><span id="u-senha-rot">Senha inicial *</span><input id="u-senha" type="password" minlength="8" autocomplete="new-password"></label>
+      <label class="col-2 check" id="u-ativo-box" hidden><input id="u-ativo" type="checkbox" checked> Usuário ativo</label>
+      <div class="col-4"><small><b>Emissor:</b> emite notas e cadastra clientes. <b>Administrador:</b> também altera parâmetros, certificado e usuários.</small></div>
+      <div class="acoes col-4"><button type="submit">Salvar usuário</button><button type="button" class="sec" id="u-cancelar">Limpar</button></div>
+    </form>
+    <div class="cartao">
+      <div class="tabela"><table id="t-usuarios">
+        <thead><tr><th>Nome</th><th>Login</th><th>Perfil</th><th>Situação</th><th>Último acesso</th><th></th></tr></thead>
+        <tbody></tbody>
+      </table></div>
+    </div>
+  </section>
 </main>
+
+<dialog id="dlg-senha">
+  <form id="form-minha-senha" method="dialog" class="grade-1">
+    <strong>Trocar minha senha</strong>
+    <label>Senha atual<input id="ms-atual" type="password" autocomplete="current-password" required></label>
+    <label>Nova senha (mín. 8)<input id="ms-nova" type="password" minlength="8" autocomplete="new-password" required></label>
+    <label>Repita a nova senha<input id="ms-nova2" type="password" minlength="8" autocomplete="new-password" required></label>
+    <div class="acoes"><button type="submit" value="ok">Salvar</button><button type="button" class="sec" onclick="this.closest('dialog').close()">Cancelar</button></div>
+  </form>
+</dialog>
 
 <dialog id="dlg-xml">
   <div class="dlg-topo"><strong id="dlg-titulo">XML</strong><button type="button" class="sec" onclick="this.closest('dialog').close()">Fechar</button></div>

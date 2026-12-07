@@ -26,7 +26,7 @@ curl -fsSL https://raw.githubusercontent.com/rachoa-cmd/Nfse-portal-nacional/mai
 
 Sem digitação (funciona no terminal do navegador, inclusive pelo celular): o usuário é `admin` e a
 senha é gerada e exibida no fim. Também dá para passar os dois: `... -- ENDERECO USUARIO SENHA`.
-Para trocar a senha depois: `sudo bash /opt/nfse/deploy/trocar-senha.sh NOVA-SENHA`. Em seguida, o script:
+Depois de entrar, cadastre as demais pessoas na aba **Usuários** (cada uma com a própria senha). Para trocar a senha de recuperação: `sudo bash /opt/nfse/deploy/trocar-senha.sh NOVA-SENHA`. O servidor verifica o GitHub a cada 15 minutos e se atualiza sozinho (com backup antes e volta automática se a nova versão não subir). Em seguida, o script:
 - atualiza o Ubuntu e ativa as atualizações automáticas de segurança;
 - testa a conexão com a Sefin;
 - instala o sistema em `/opt/nfse`, com os dados em `/var/lib/nfse`;
@@ -47,7 +47,8 @@ Variáveis de ambiente opcionais:
 
 | Variável | Uso |
 |---|---|
-| `NFSE_USUARIO` / `NFSE_SENHA` | Ativa um login básico (recomendado se não rodar só na sua máquina) |
+| `NFSE_USUARIO` / `NFSE_SENHA` | Cria o primeiro administrador na primeira execução e continua valendo como acesso de recuperação |
+| `NFSE_COOKIE_SEGURO` | `1` = cookie de sessão só por HTTPS (o instalador do servidor já define) |
 | `NFSE_HOST` / `NFSE_PORTA` | Endereço e porta (padrão `127.0.0.1:5000`) |
 | `NFSE_DATA_DIR` | Pasta do banco SQLite e do certificado (padrão `./data`) |
 | `NFSE_CA_BUNDLE` | Arquivo PEM com as CAs para validar o TLS da Sefin, se o seu sistema não confiar na cadeia do servidor |
@@ -174,5 +175,16 @@ nfse/db.py           SQLite (clientes, filhos, parâmetros, notas)
 static/              interface web (logo em static/logo.png, cores no início de static/style.css)
 ```
 
-> A senha do certificado fica no banco local (`data/nfse.db`). Proteja a pasta `data/`, ative o login
-> (`NFSE_USUARIO`/`NFSE_SENHA`) e não exponha o sistema na internet sem HTTPS na frente.
+> A senha do certificado fica no banco local (`data/nfse.db`). Proteja a pasta `data/`, cadastre usuários
+> (ou defina `NFSE_USUARIO`/`NFSE_SENHA`) e não exponha o sistema na internet sem HTTPS na frente.
+
+## Usuários e permissões
+
+- **Sem nenhum usuário** (uso local em um único computador): o sistema abre direto, sem login.
+- Ao cadastrar o primeiro usuário (aba **Usuários**) ou definir `NFSE_USUARIO`, o login passa a ser exigido.
+- Perfis: **Administrador** (tudo: parâmetros, certificado, usuários) e **Emissor** (emite notas, consulta notas e cadastra clientes).
+- Cada nota registra quem a emitiu (coluna "Emitida por"). Usuário que já emitiu notas é inativado em vez de excluído.
+- Senhas guardadas com hash; mínimo de 8 caracteres; cada um troca a sua em *menu do usuário → Trocar minha senha*.
+  Trocar a senha encerra as outras sessões daquele usuário. Sessão expira em 12 horas.
+- Proteções: bloqueio de 15 min após 8 tentativas erradas por IP; sempre resta ao menos um administrador ativo;
+  alterações só aceitas em JSON (evita envio forjado a partir de outro site).

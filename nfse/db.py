@@ -233,7 +233,7 @@ def listar_notas(limite=200):
             dict(r)
             for r in con.execute(
                 "SELECT id, tomador_nome, tomador_doc, valor, aliquota, valor_iss, ctribnac, data_emissao, "
-                "ambiente, serie, ndps, id_dps, status, chave_acesso, numero_nfse, mensagem, criado_em "
+                "ambiente, serie, ndps, id_dps, status, chave_acesso, numero_nfse, mensagem, criado_em, emitido_por "
                 "FROM notas ORDER BY id DESC LIMIT ?",
                 (limite,),
             ).fetchall()

@@ -21,8 +21,10 @@ function clienteCasa(c, termo) {
 const fmtCnae = (c) => { c = String(c || "").replace(/\D/g, ""); return c.length === 7 ? `${c.slice(0, 4)}-${c[4]}/${c.slice(5)}` : c; };
 
 async function api(metodo, url, corpo) {
+  if (metodo !== "GET" && corpo === undefined) corpo = {};
   const r = await fetch(url, { method: metodo, headers: corpo ? { "Content-Type": "application/json" } : {}, body: corpo ? JSON.stringify(corpo) : undefined });
   const js = await r.json().catch(() => ({}));
+  if (r.status === 401 && js.login) { location.href = "/login"; throw new Error("Sessão expirada"); }
   if (!r.ok) throw Object.assign(new Error((js.erros || [r.statusText]).join("\n")), { erros: js.erros || [r.statusText] });
   return js;
 }
@@ -36,7 +38,7 @@ $$("nav button").forEach((b) => b.addEventListener("click", () => abrirAba(b.dat
 function abrirAba(nome) {
   $$("nav button").forEach((b) => b.classList.toggle("ativo", b.dataset.aba === nome));
   $$(".aba").forEach((s) => s.classList.toggle("ativa", s.id === "aba-" + nome));
-  ({ notas: carregarNotas, clientes: carregarClientes, parametros: carregarParametros, emitir: prepararEmissao })[nome]?.();
+  ({ notas: carregarNotas, clientes: carregarClientes, parametros: carregarParametros, usuarios: carregarUsuarios, emitir: prepararEmissao })[nome]?.();
 }
 
 // ---------- emitir ----------
@@ -132,11 +134,12 @@ async function carregarNotas() {
     <td data-label="Valor" class="num">${brl(n.valor)}</td><td data-label="DPS"><div>${esc(n.serie)}/${n.ndps}${+n.ambiente === 2 ? ' <span class="tag">teste</span>' : ""}</div></td>
     <td data-label="NFS-e">${esc(n.numero_nfse || "—")}</td>
     <td data-label="Situação"><div><span class="st ${n.status}">${SITUACAO[n.status] || n.status}</span>${n.mensagem && n.status !== "autorizada" ? `<br><small class="msg">${esc(n.mensagem)}</small>` : ""}</div></td>
+    <td data-label="Emitida por">${esc(n.emitido_por || "—")}</td>
     <td class="acoes-linha">
       <button class="sec mini" data-ver="${n.id}">DPS</button>
       ${n.status === "autorizada" ? `<a class="mini" href="/api/notas/${n.id}/xml?tipo=nfse">XML NFS-e</a>` : ""}
       ${["rejeitada", "erro"].includes(n.status) ? `<button class="mini" data-reenviar="${n.id}">Reenviar</button>` : ""}
-    </td></tr>`).join("") : '<tr><td colspan="8" class="vazio">Nenhuma nota emitida ainda.</td></tr>';
+    </td></tr>`).join("") : '<tr><td colspan="9" class="vazio">Nenhuma nota emitida ainda.</td></tr>';
 }
 $("#t-notas").addEventListener("click", async (ev) => {
   const ver = ev.target.dataset.ver, re = ev.target.dataset.reenviar;
@@ -248,4 +251,73 @@ function abrirXml(titulo, xml) {
   $("#dlg-xml").showModal();
 }
 
-prepararEmissao().catch((e) => toast(e.message, "erro"));
+// ---------- conta / usuários ----------
+let EU = {};
+async function carregarEu() {
+  EU = await api("GET", "/api/eu");
+  const admin = EU.perfil === "admin";
+  $$(".so-admin").forEach((el) => (el.hidden = !admin));
+  $("#conta").hidden = !EU.login_exigido;
+  $("#conta-nome").textContent = EU.nome?.split(" ")[0] || EU.login;
+  $("#conta-perfil").textContent = `${EU.nome} (${EU.login}) · ${admin ? "Administrador" : "Emissor"}`;
+  $("#btn-minha-senha").hidden = !EU.id;
+}
+$("#conta-btn").addEventListener("click", (ev) => { ev.stopPropagation(); $("#conta-menu").hidden = !$("#conta-menu").hidden; });
+document.addEventListener("click", (ev) => { if (!ev.target.closest("#conta-menu")) $("#conta-menu").hidden = true; });
+$("#btn-sair").addEventListener("click", async () => { await api("POST", "/api/logout", {}).catch(() => {}); location.href = "/login"; });
+$("#btn-minha-senha").addEventListener("click", () => { $("#form-minha-senha").reset(); $("#conta-menu").hidden = true; $("#dlg-senha").showModal(); });
+$("#form-minha-senha").addEventListener("submit", async (ev) => {
+  ev.preventDefault();
+  if ($("#ms-nova").value !== $("#ms-nova2").value) return toast("As senhas novas não conferem.", "erro");
+  try { await api("PUT", "/api/eu/senha", { atual: $("#ms-atual").value, nova: $("#ms-nova").value }); $("#dlg-senha").close(); toast("Senha alterada"); }
+  catch (e) { toast(e.message, "erro"); }
+});
+
+let USUARIOS = [];
+const fmtDataHora = (s) => (s ? s.replace(/^(\d{4})-(\d{2})-(\d{2}) (\d{2}:\d{2}).*/, "$3/$2/$1 $4") : "—");
+async function carregarUsuarios() {
+  USUARIOS = await api("GET", "/api/usuarios");
+  $("#t-usuarios tbody").innerHTML = USUARIOS.length ? USUARIOS.map((u) => `<tr class="${u.ativo ? "" : "inativo"}">
+    <td data-label="Nome">${esc(u.nome)}${u.id === EU.id ? ' <span class="tag">você</span>' : ""}</td>
+    <td data-label="Login">${esc(u.login)}</td>
+    <td data-label="Perfil">${u.perfil === "admin" ? "Administrador" : "Emissor"}</td>
+    <td data-label="Situação">${u.ativo ? "Ativo" : "Inativo"}</td>
+    <td data-label="Último acesso">${fmtDataHora(u.ultimo_acesso)}</td>
+    <td class="acoes-linha"><button class="sec mini" data-editar-u="${u.id}">Editar</button>
+      ${u.id !== EU.id ? `<button class="sec mini" data-excluir-u="${u.id}">Excluir</button>` : ""}</td></tr>`).join("")
+    : '<tr><td colspan="6" class="vazio">Nenhum usuário cadastrado.</td></tr>';
+}
+function limparUsuario() {
+  $("#form-usuario").reset(); $("#u-id").value = ""; $("#u-login").readOnly = false;
+  $("#u-titulo").textContent = "Novo usuário"; $("#u-senha-rot").textContent = "Senha inicial *";
+  $("#u-senha").required = true; $("#u-ativo-box").hidden = true;
+}
+$("#u-cancelar").addEventListener("click", limparUsuario);
+$("#t-usuarios").addEventListener("click", async (ev) => {
+  const ed = ev.target.dataset.editarU, ex = ev.target.dataset.excluirU;
+  if (ed) {
+    const u = USUARIOS.find((x) => String(x.id) === ed);
+    $("#u-id").value = u.id; $("#u-nome").value = u.nome; $("#u-login").value = u.login; $("#u-login").readOnly = true;
+    $("#u-perfil").value = u.perfil; $("#u-ativo").checked = !!u.ativo; $("#u-ativo-box").hidden = false;
+    $("#u-senha").value = ""; $("#u-senha").required = false;
+    $("#u-senha-rot").textContent = "Nova senha (deixe em branco para manter)"; $("#u-titulo").textContent = `Editar usuário: ${u.login}`;
+    $("#form-usuario").scrollIntoView({ behavior: "smooth" });
+  }
+  if (ex && confirm("Excluir este usuário? Se ele já emitiu notas, será apenas inativado para manter o histórico.")) {
+    try { const r = await api("DELETE", `/api/usuarios/${ex}`); toast(r.resultado === "inativado" ? "Usuário inativado (tem notas emitidas)" : "Usuário excluído"); carregarUsuarios(); }
+    catch (e) { toast(e.message, "erro"); }
+  }
+});
+$("#form-usuario").addEventListener("submit", async (ev) => {
+  ev.preventDefault();
+  const id = $("#u-id").value;
+  const d = { nome: $("#u-nome").value.trim(), perfil: $("#u-perfil").value };
+  if ($("#u-senha").value) d.senha = $("#u-senha").value;
+  if (id) d.ativo = $("#u-ativo").checked; else d.login = $("#u-login").value.trim().toLowerCase();
+  try { await api(id ? "PUT" : "POST", id ? `/api/usuarios/${id}` : "/api/usuarios", d); toast("Usuário salvo"); limparUsuario();
+    if (!EU.login_exigido) { alert("Usuário criado. A partir de agora o sistema exige login — entre com o usuário que você acabou de cadastrar."); location.href = "/login"; return; }
+    carregarUsuarios(); }
+  catch (e) { toast(e.message, "erro"); }
+});
+
+carregarEu().then(prepararEmissao).catch((e) => toast(e.message, "erro"));
