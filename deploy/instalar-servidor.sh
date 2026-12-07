@@ -4,8 +4,9 @@
 # Uso (no terminal do servidor):
 #   curl -fsSL https://raw.githubusercontent.com/rachoa-cmd/Nfse-portal-nacional/main/deploy/instalar-servidor.sh | sudo bash -s -- SEU-ENDERECO.duckdns.org
 #
-# O script pergunta usuário e senha de acesso ao sistema. Pode ser rodado de novo sem
-# perder dados (atualiza o código e mantém banco, certificado e backups).
+# Opcional: ... -- ENDERECO USUARIO SENHA  (sem eles: usuário "admin" e senha gerada, exibida no fim).
+# Não exige digitação (funciona no terminal do navegador pelo celular). Pode ser rodado de
+# novo sem perder dados (atualiza o código e mantém banco, certificado e backups).
 set -euo pipefail
 
 REPO_URL="${NFSE_REPO_URL:-https://github.com/rachoa-cmd/Nfse-portal-nacional.git}"
@@ -36,21 +37,22 @@ else
 fi
 
 passo "2/8 Usuário e senha de acesso ao sistema"
-if [ -f "$ENV_FILE" ] && grep -q '^NFSE_USUARIO=' "$ENV_FILE"; then
+# Sem digitação: usuário = 2º argumento (padrão "admin"); senha = 3º argumento ou gerada.
+SENHA_GERADA=0
+if [ -f "$ENV_FILE" ] && grep -q '^NFSE_USUARIO=' "$ENV_FILE" && [ -z "${2:-}" ]; then
   ok "Login já configurado em instalação anterior (mantido)."
   NOVO_LOGIN=0
 else
   NOVO_LOGIN=1
-  read -r -p "Usuário: " NFSE_USUARIO </dev/tty
-  while true; do
-    read -r -s -p "Senha (mínimo 8 caracteres): " NFSE_SENHA </dev/tty; echo
-    read -r -s -p "Repita a senha: " NFSE_SENHA2 </dev/tty; echo
-    if [[ "$NFSE_SENHA" == *[\'\"\\\ $]* ]]; then
-      aviso "Não use aspas, barra invertida, cifrão (\$) nem espaços na senha."; continue
-    fi
-    [ "${#NFSE_SENHA}" -ge 8 ] && [ "$NFSE_SENHA" = "$NFSE_SENHA2" ] && break
-    aviso "Senhas diferentes ou curtas demais. Tente de novo."
-  done
+  NFSE_USUARIO="${2:-admin}"
+  NFSE_SENHA="${3:-}"
+  if [ -z "$NFSE_SENHA" ]; then
+    NFSE_SENHA="$(python3 -c "import secrets;a='ABCDEFGHJKLMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz23456789';print(''.join(secrets.choice(a) for _ in range(12)))")"
+    SENHA_GERADA=1
+  elif [[ "$NFSE_SENHA" == *[\'\"\\\ $]* ]] || [ "${#NFSE_SENHA}" -lt 8 ]; then
+    erro "Senha inválida: mínimo 8 caracteres, sem aspas, barra invertida, cifrão ou espaços."
+  fi
+  ok "Usuário de acesso: $NFSE_USUARIO"
 fi
 
 passo "3/8 Atualizando o Ubuntu e instalando componentes (alguns minutos)"
@@ -207,7 +209,14 @@ echo
 echo "==============================================================="
 echo "  Instalação concluída!"
 echo "  Acesse:  https://$DOMINIO"
-echo "  Entre com o usuário e a senha que você definiu."
+if [ "$NOVO_LOGIN" -eq 1 ]; then
+  echo "  Usuário: $NFSE_USUARIO"
+  echo "  Senha:   $NFSE_SENHA"
+  [ "$SENHA_GERADA" -eq 1 ] && echo "  (senha gerada agora: anote em local seguro)"
+else
+  echo "  Entre com o usuário e a senha já configurados."
+fi
+echo "  Para trocar a senha: sudo bash $APP_DIR/deploy/trocar-senha.sh NOVA-SENHA"
 echo
 echo "  Comandos úteis:"
 echo "    sudo systemctl status nfse        (situação do sistema)"

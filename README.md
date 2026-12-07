@@ -24,7 +24,9 @@ IP do servidor e as portas 80/443 liberadas, rode no terminal do servidor:
 curl -fsSL https://raw.githubusercontent.com/rachoa-cmd/Nfse-portal-nacional/main/deploy/instalar-servidor.sh | sudo bash -s -- SEU-ENDERECO.duckdns.org
 ```
 
-O script pede usuário e senha de acesso e então:
+Sem digitação (funciona no terminal do navegador, inclusive pelo celular): o usuário é `admin` e a
+senha é gerada e exibida no fim. Também dá para passar os dois: `... -- ENDERECO USUARIO SENHA`.
+Para trocar a senha depois: `sudo bash /opt/nfse/deploy/trocar-senha.sh NOVA-SENHA`. Em seguida, o script:
 - atualiza o Ubuntu e ativa as atualizações automáticas de segurança;
 - testa a conexão com a Sefin;
 - instala o sistema em `/opt/nfse`, com os dados em `/var/lib/nfse`;
