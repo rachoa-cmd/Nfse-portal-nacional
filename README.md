@@ -195,7 +195,7 @@ A pasta `sites/` guarda sites simples (HTML) publicados pelo mesmo servidor, com
 `sites/sites.conf` diz onde cada um aparece:
 
 ```
-criativo  /site                         # https://<endereço do sistema>/site/
+# criativo  /site                       # opcional: https://<endereço do sistema>/site/
 criativo  escolacriativo.duckdns.org    # endereço próprio (precisa apontar para o IP do servidor)
 ```
 
