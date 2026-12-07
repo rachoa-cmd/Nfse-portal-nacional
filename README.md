@@ -188,3 +188,16 @@ static/              interface web (logo em static/logo.png, cores no início de
   Trocar a senha encerra as outras sessões daquele usuário. Sessão expira em 12 horas.
 - Proteções: bloqueio de 15 min após 8 tentativas erradas por IP; sempre resta ao menos um administrador ativo;
   alterações só aceitas em JSON (evita envio forjado a partir de outro site).
+
+## Sites estáticos no mesmo servidor
+
+A pasta `sites/` guarda sites simples (HTML) publicados pelo mesmo servidor, com HTTPS automático.
+`sites/sites.conf` diz onde cada um aparece:
+
+```
+criativo  /site                         # https://<endereço do sistema>/site/
+criativo  escolacriativo.duckdns.org    # endereço próprio (precisa apontar para o IP do servidor)
+```
+
+O `deploy/configurar-sites.sh` gera a configuração do Caddy a partir desse arquivo e só recarrega o
+Caddy quando algo muda. Ele roda a cada atualização automática (15 min), então basta publicar no GitHub.

@@ -207,22 +207,7 @@ else
 fi
 
 passo "7/8 Configurando HTTPS para $DOMINIO"
-cat > /etc/caddy/Caddyfile <<EOF
-$DOMINIO {
-	encode gzip
-	reverse_proxy 127.0.0.1:5000
-	header {
-		Strict-Transport-Security "max-age=31536000"
-		X-Content-Type-Options nosniff
-		X-Frame-Options DENY
-		Referrer-Policy no-referrer
-	}
-	request_body {
-		max_size 3MB
-	}
-}
-EOF
-caddy fmt --overwrite /etc/caddy/Caddyfile >/dev/null 2>&1 || true
+bash "$APP_DIR/deploy/configurar-sites.sh" "$DOMINIO"
 systemctl enable -q caddy
 systemctl reload caddy 2>/dev/null || systemctl restart caddy
 ok "HTTPS configurado (o certificado é emitido automaticamente em até 1 minuto)."
